@@ -106,6 +106,32 @@ OpenCode URL: http://127.0.0.1:4096
 
 现在在微信上给 Bot 发消息就能收到 OpenCode 的回复了。`Ctrl+C` 停止。
 
+### 5. 后台运行（可选）
+
+使用 PM2 让 Bot 在后台持续运行：
+
+```bash
+# 启动后台运行（双击 pm2-start.bat 或在命令行运行）
+pm2-start.bat
+
+# 查看状态
+npm run pm2:status
+
+# 查看日志
+npm run pm2:logs
+
+# 重启
+npm run pm2:restart
+
+# 停止
+npm run pm2:stop
+
+# 保存进程列表（开机自启需要）
+npm run pm2:save
+```
+
+> 提示：PM2 支持开机自启。Linux/macOS 用户可运行 `pm2 startup`，Windows 用户可使用 `pm2-installer`。
+
 ## 项目结构
 
 ```
@@ -117,6 +143,9 @@ weixin-opencode-bot/
 │   ├── store.ts             # 状态持久化
 │   └── opencode/
 │       └── handler.ts       # OpenCode SDK 集成
+├── ecosystem.config.cjs      # PM2 配置文件
+├── pm2-start.bat             # PM2 后台启动脚本（Windows）
+├── start.bat                 # 直接后台启动脚本（Windows）
 ├── package.json
 ├── tsconfig.json
 └── README.md
@@ -151,6 +180,10 @@ weixin-opencode-bot/
 - **iLink 协议是实验性的** — 腾讯未正式公开文档，API 可能随时变更，不建议用于生产环境
 - **Token 会过期** — 出现 session 过期提示时重新运行 `npm run login`
 - **OpenCode 服务器** — 确保 OpenCode 服务器在 Bot 启动前运行
+
+## 参考
+
+本项目参考了 [weixin-claude-bot](https://github.com/crazynomad/weixin-claude-bot)。
 
 ## License
 
