@@ -111,8 +111,11 @@ OpenCode URL: http://127.0.0.1:4096
 使用 PM2 让 Bot 在后台持续运行：
 
 ```bash
-# 启动后台运行（双击 pm2-start.bat 或在命令行运行）
-pm2-start.bat
+# 首次使用需编译 TypeScript
+npm run build
+
+# 启动后台运行
+npm run pm2:start
 
 # 查看状态
 npm run pm2:status
@@ -143,9 +146,8 @@ weixin-opencode-bot/
 │   ├── store.ts             # 状态持久化
 │   └── opencode/
 │       └── handler.ts       # OpenCode SDK 集成
-├── ecosystem.config.cjs      # PM2 配置文件
-├── pm2-start.bat             # PM2 后台启动脚本（Windows）
-├── start.bat                 # 直接后台启动脚本（Windows）
+├── dist/                    # 编译输出目录（PM2 使用）
+├── ecosystem.config.cjs    # PM2 配置文件
 ├── package.json
 ├── tsconfig.json
 └── README.md
