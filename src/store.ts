@@ -159,3 +159,31 @@ export function clearSessionId(userId: string): void {
 export function getAllSessionIds(): Record<string, string> {
   return { ...sessionCache };
 }
+
+// --- Notify target (推送目标：最后给 bot 发消息的用户) ---
+
+function notifyTargetPath(): string {
+  return path.join(STATE_DIR, "notify-target.json");
+}
+
+export function setNotifyTarget(userId: string): void {
+  ensureDir(STATE_DIR);
+  fs.writeFileSync(
+    notifyTargetPath(),
+    JSON.stringify({ userId, savedAt: new Date().toISOString() }),
+  );
+}
+
+export function getNotifyTarget(): string | undefined {
+  try {
+    const raw = fs.readFileSync(notifyTargetPath(), "utf-8");
+    return (JSON.parse(raw) as { userId: string }).userId;
+  } catch {
+    return undefined;
+  }
+}
+
+export function getAllContextTokens(): Record<string, string> {
+  loadContextTokens();
+  return { ...tokenCache };
+}

@@ -12,6 +12,7 @@ import {
   loadContextTokens,
   getContextToken,
   setContextToken,
+  setNotifyTarget,
   loadSessionIds,
   getSessionId,
   setSessionId,
@@ -58,6 +59,8 @@ async function handleMessage(
 
   if (msg.context_token) {
     setContextToken(fromUser, msg.context_token);
+    // 最后发信人作为主动推送的默认目标（周报/通知用）
+    setNotifyTarget(fromUser);
   }
   const contextToken = msg.context_token || getContextToken(fromUser);
   if (!contextToken) {
@@ -96,12 +99,20 @@ async function handleMessage(
     console.log(`  📤 已发送回复 (${response.text.length} chars, ${chunks} 条消息)`);
   } catch (err) {
     console.error(`  ❌ 处理失败:`, err);
-    if (multiTurn) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    const opencodeDown =
+      errMsg.includes("ECONNREFUSED") ||
+      errMsg.includes("fetch failed") ||
+      errMsg.includes("未初始化") ||
+      errMsg.includes("无法连接到或启动 OpenCode");
+    if (multiTurn && !opencodeDown) {
       clearSessionId(fromUser);
     }
     await client.sendText(
       fromUser,
-      `处理消息时出错: ${err instanceof Error ? err.message : String(err)}`,
+      opencodeDown
+        ? "已记录你的消息（OpenCode 未启动，AI 对话暂不可用；消息绑定与通知推送不受影响）"
+        : `处理消息时出错: ${errMsg}`,
       contextToken,
     ).catch(() => {});
   }
@@ -117,11 +128,19 @@ async function main() {
   const config = loadConfig();
 
   console.log("=== 初始化 OpenCode 客户端 ===");
-  await initOpencode({
-    opencodeUrl: config.opencodeUrl,
-    cwd: config.cwd,
-    systemPrompt: config.systemPrompt,
-  });
+  try {
+    await initOpencode({
+      opencodeUrl: config.opencodeUrl,
+      cwd: config.cwd,
+      systemPrompt: config.systemPrompt,
+    });
+  } catch (err) {
+    // OpenCode 不可用时 bot 仍可运行：消息绑定与主动推送不依赖 OpenCode
+    console.warn(
+      "⚠️  OpenCode 初始化失败，AI 对话功能不可用（消息绑定/推送不受影响）:",
+      err instanceof Error ? err.message : err,
+    );
+  }
 
   const client = new ILinkClient({
     baseUrl: creds.baseUrl,
