@@ -52,10 +52,11 @@ npm install
 ### 1. 扫码登录微信
 
 ```bash
-npm run login
+npm run login        # 终端显示 ASCII 二维码
+npm run login:png    # 二维码渲染成图片自动弹出（推荐，Windows 终端字体不齐时用这个）
 ```
 
-终端会显示二维码，用微信扫码并确认。登录凭证保存在 `~/.weixin-opencode-bot/credentials.json`。
+用微信扫码并确认。登录凭证保存在 `~/.weixin-opencode-bot/credentials.json`。
 
 ### 2. 配置（可选）
 
@@ -135,17 +136,47 @@ npm run pm2:save
 
 > 提示：PM2 支持开机自启。Linux/macOS 用户可运行 `pm2 startup`，Windows 用户可使用 `pm2-installer`。
 
+## 主动推送：notify CLI
+
+不需要 OpenCode，独立把消息推送到**已绑定**的微信（绑定 = 该微信给 bot 发过至少一条消息，iLink 回复协议要求先有来消息才有 context_token）。
+
+```bash
+npm run notify -- "消息内容"              # 发送文本
+npm run notify -- --file report.md       # 发送文件内容（长文自动分段，适合周报/报告）
+npm run notify -- --attach report.pdf    # 作为文件附件发送（微信显示文件卡片，需平台开放上传权限）
+npm run notify -- --list                 # 查看登录凭证与已绑定的推送目标
+npm run notify -- --to <userId> "消息"   # 指定目标（多账号绑定时）
+```
+
+**绑定推送目标**：启动 Bot（`npm start`）后，用你的微信给 bot 发一条任意消息——最近发信人自动成为默认推送目标（持久化在 `notify-target.json`）。之后推送不需要 bot 在运行。
+
+**全局快捷命令**：项目根目录的 `wxsend.cmd`，复制到 PATH 里的任意目录后可在任何位置使用：
+
+```bat
+wxsend "黄金ETF已到目标位"
+wxsend --list
+```
+
+**ZCode 用户**：`skills/weixin-notify/` 内置了同名 skill，安装到 `~/.agents/skills/` 后，对话里说"发到微信"即可自动触发。
+
+> 注意：Windows 命令行传多行长文本会被换行拆断，长内容请写入临时文件后用 `--file`。文件附件能力依赖平台的媒体上传权限，未开放时返回 `ret:-2`，此时改用 `--file`（内容按文本发送）。
+
 ## 项目结构
 
 ```
 weixin-opencode-bot/
 ├── src/
 │   ├── index.ts             # 主入口：long-poll 循环 + 消息分发
-│   ├── login.ts             # QR 扫码登录
+│   ├── login.ts             # QR 扫码登录（终端二维码）
+│   ├── login-png.ts         # QR 扫码登录（二维码渲染成图片弹出）
+│   ├── notify.ts            # 主动推送 CLI（文本/文件内容/文件附件）
 │   ├── config.ts            # 配置管理 CLI
-│   ├── store.ts             # 状态持久化
+│   ├── store.ts             # 状态持久化（凭证/游标/令牌/推送目标）
 │   └── opencode/
 │       └── handler.ts       # OpenCode SDK 集成
+├── skills/
+│   └── weixin-notify/       # ZCode skill（对话中自动触发推送）
+├── wxsend.cmd               # 全局快捷命令入口
 ├── dist/                    # 编译输出目录（PM2 使用）
 ├── ecosystem.config.cjs    # PM2 配置文件
 ├── package.json
@@ -162,7 +193,8 @@ weixin-opencode-bot/
 | `credentials.json` | 微信登录凭证（bot_token） |
 | `config.json` | Bot 配置（服务器地址、参数） |
 | `sync-buf.txt` | 消息游标（断点续传） |
-| `context-tokens.json` | 会话令牌（per-user） |
+| `context-tokens.json` | 会话令牌（per-user，主动推送依赖它） |
+| `notify-target.json` | 默认推送目标（最后发信人） |
 | `session-ids.json` | OpenCode 会话 ID（多轮对话用） |
 
 删除该目录即可完全清除所有数据。
